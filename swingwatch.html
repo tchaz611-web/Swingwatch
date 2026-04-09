@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SwingWatch</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2330;
+    --text: #e8eaf0;
+    --muted: #5a6070;
+    --accent: #4f8ef7;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.08);
+    --green-border: rgba(34,197,94,0.25);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.08);
+    --red-border: rgba(239,68,68,0.25);
+    --grey: #6b7280;
+    --grey-bg: rgba(107,114,128,0.08);
+    --grey-border: rgba(107,114,128,0.25);
+    --yellow: #f59e0b;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 0.65rem; color: var(--muted); font-family: var(--font-mono); letter-spacing: 2px; }
+  .header-right { display: flex; align-items: center; gap: 14px; }
+  .api-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--red);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .api-badge.connected { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .api-badge:hover { filter: brightness(1.2); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .btn {
+    padding: 8px 18px; border-radius: 6px; border: none; cursor: pointer;
+    font-family: var(--font-display); font-weight: 600; font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6ba4ff; }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .btn-danger:hover { background: rgba(239,68,68,0.18); }
+  .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+
+  /* ── MAIN LAYOUT ── */
+  main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .summary-label { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); letter-spacing: 1px; margin-bottom: 6px; }
+  .summary-value { font-size: 1.6rem; font-weight: 800; font-family: var(--font-mono); }
+  .summary-value.green { color: var(--green); }
+  .summary-value.red { color: var(--red); }
+  .summary-value.neutral { color: var(--text); }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .section-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.3px; }
+
+  /* ── STOCK CARDS ── */
+  #positions-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .stock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+
+  .stock-card-header {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr auto;
+    align-items: center;
+    gap: 24px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .stock-card-header:hover { background: var(--surface2); }
+
+  .ticker-block .ticker { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+  .ticker-block .meta { font-size: 0.72rem; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+  .price-block { text-align: left; }
+  .price-block .price { font-size: 1.3rem; font-weight: 700; font-family: var(--font-mono); }
+  .price-block .change { font-size: 0.85rem; font-family: var(--font-mono); margin-top: 2px; }
+  .change.pos { color: var(--green); }
+  .change.neg { color: var(--red); }
+  .change.zero { color: var(--muted); }
+  .progress-block { display: flex; flex-direction: column; gap: 6px; }
+  .progress-label { font-size: 0.68rem; color: var(--muted); font-family: var(--font-mono); display: flex; justify-content: space-between; }
+  .progress-bar-wrap { height: 6px; background: var(--border); border-radius: 3px; overflow: visible; position: relative; }
+  .progress-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  /* target marker at 10% */
+  .progress-target { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--green); border-radius: 1px; }
+  /* stop marker at -6% */
+  .progress-stop { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--red); border-radius: 1px; }
+
+  .card-actions { display: flex; align-items: center; gap: 10px; }
+  .expand-icon { color: var(--muted); font-size: 1rem; transition: transform 0.2s; }
+  .stock-card.expanded .expand-icon { transform: rotate(180deg); }
+
+  /* ── SIGNAL BADGES ── */
+  .signal-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .signal-badge.sell-target { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .signal-badge.sell-stop { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .signal-badge.hold { background: var(--grey-bg); color: var(--grey); border: 1px solid var(--grey-border); }
+
+  /* ── MONITOR PANELS ── */
+  .monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+  .monitor-panel {
+    background: var(--surface2);
+    padding: 20px;
+  }
+  .monitor-title { font-size: 0.72rem; font-family: var(--font-mono); color: var(--muted); letter-spacing: 1.5px; margin-bottom: 12px; }
+  .monitor-status {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .status-dot.grey { background: var(--grey); }
+  .status-label { font-size: 0.85rem; font-weight: 700; }
+  .status-label.green { color: var(--green); }
+  .status-label.red { color: var(--red); }
+  .status-label.grey { color: var(--grey); }
+  .monitor-desc { font-size: 0.73rem; color: var(--muted); line-height: 1.5; }
+
+  .hhhl-row { display: flex; gap: 8px; margin-top: 10px; }
+  .hhhl-pill {
+    flex: 1; padding: 5px 0; border-radius: 4px; text-align: center;
+    font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.5px;
+  }
+  .hhhl-pill.good { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .hhhl-pill.bad { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .hhhl-pill.neutral { background: var(--grey-bg); color: var(--grey); border: 1px solid var(--grey-border); }
+
+  /* ── DAYS CHART ── */
+  .mini-chart { margin-top: 12px; }
+  .mini-chart-bar-row { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+  .mini-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; transition: height 0.4s ease; }
+  .mini-bar.up { background: var(--green); opacity: 0.7; }
+  .mini-bar.down { background: var(--red); opacity: 0.7; }
+  .mini-bar.flat { background: var(--grey); opacity: 0.5; }
+
+  /* ── STOCK DETAIL FOOTER ── */
+  .stock-detail-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+  }
+  .empty-state .big { font-size: 3rem; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .empty-state p { font-size: 0.85rem; margin-bottom: 24px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    width: 440px;
+    max-width: 95vw;
+    transform: translateY(16px); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: none; }
+  .modal-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 0.72rem; color: var(--muted); font-family: var(--font-mono); letter-spacing: 1px; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; padding: 10px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 7px; color: var(--text);
+    font-family: var(--font-mono); font-size: 0.85rem;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { outline: none; border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* ── API MODAL ── */
+  .api-info { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+  .api-info code { color: var(--accent); font-family: var(--font-mono); }
+
+  /* ── REFRESH TICKER ── */
+  .refresh-status {
+    font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── ALERT BANNER ── */
+  .alert-banner {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface); border: 1px solid;
+    border-radius: 10px; padding: 14px 20px;
+    font-size: 0.82rem; z-index: 300;
+    max-width: 320px;
+    animation: slideUp 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .alert-banner.green { border-color: var(--green-border); color: var(--green); }
+  .alert-banner.red { border-color: var(--red-border); color: var(--red); }
+  @keyframes slideUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 24px; }
+  .tab {
+    padding: 7px 18px; border-radius: 6px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600;
+    color: var(--muted); transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+  .tab.active { background: var(--surface2); color: var(--text); border-color: var(--border); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── STRATEGY PAGE ── */
+  .strategy-page { display: none; }
+  .strategy-page.visible { display: block; }
+  .positions-page { display: block; }
+  .positions-page.hidden { display: none; }
+
+  .strategy-phases { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+  .phase-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+  }
+  .phase-num { font-size: 0.65rem; font-family: var(--font-mono); color: var(--accent); letter-spacing: 2px; margin-bottom: 8px; }
+  .phase-title { font-size: 1rem; font-weight: 800; margin-bottom: 14px; }
+  .criteria-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .criteria-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .criteria-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+  .exit-row { display: flex; gap: 14px; margin-top: 16px; }
+  .exit-pill {
+    flex: 1; padding: 12px 16px; border-radius: 8px;
+    font-family: var(--font-mono); font-size: 0.75rem; text-align: center;
+    font-weight: 700;
+  }
+  .exit-pill.sell-win { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+  .exit-pill.sell-loss { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+  .exit-pill .sub { font-weight: 400; opacity: 0.7; margin-top: 2px; font-size: 0.68rem; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .stock-card-header { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+    .progress-block { grid-column: 1 / -1; }
+    .card-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .monitor-grid { grid-template-columns: 1fr 1fr; }
+    .strategy-phases { grid-template-columns: 1fr; }
+    main { padding: 16px; }
+    header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📈</div>
+    <div>
+      <div class="logo-text">SwingWatch</div>
+      <div class="logo-sub">POST-EARNINGS MONITOR</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="refresh-status" id="refresh-status">⏱ Live updates paused</div>
+    <div class="api-badge" id="api-badge" onclick="openApiModal()">
+      <span class="dot"></span>
+      <span id="api-label">NO API KEY</span>
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Position</button>
+  </div>
+</header>
+
+<main>
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('positions', this)">Positions</div>
+    <div class="tab" onclick="switchTab('strategy', this)">Strategy Guide</div>
+  </div>
+
+  <!-- POSITIONS PAGE -->
+  <div class="positions-page" id="positions-page">
+    <!-- SUMMARY -->
+    <div class="summary-bar">
+      <div class="summary-card">
+        <div class="summary-label">ACTIVE POSITIONS</div>
+        <div class="summary-value neutral" id="stat-count">0</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">TOTAL P&L</div>
+        <div class="summary-value neutral" id="stat-pnl">—</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">AVG GAIN/LOSS</div>
+        <div class="summary-value neutral" id="stat-avg">—</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">SELL SIGNALS</div>
+        <div class="summary-value neutral" id="stat-signals">0</div>
+      </div>
+    </div>
+
+    <!-- POSITIONS -->
+    <div class="section-header">
+      <div class="section-title">Active Positions</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="positions-grid">
+      <div class="empty-state">
+        <div class="big">📊</div>
+        <h3>No positions yet</h3>
+        <p>Add your first stock position to start monitoring trend, volume, and momentum.</p>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Position</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGY PAGE -->
+  <div class="strategy-page" id="strategy-page">
+    <div class="strategy-phases">
+      <div class="phase-card">
+        <div class="phase-num">PHASE I — SCREENING</div>
+        <div class="phase-title">Finding the Setup</div>
+        <ul class="criteria-list">
+          <li>Large/mid/small cap · Avg volume (10-day) &gt; 500K</li>
+          <li>Revenue growth (MRQ vs YoY) &gt; 0% · TTM &gt; 0%</li>
+          <li>EPS growth (MRQ vs YoY) &gt; 0% · TTM &gt; 0%</li>
+          <li>Positive earnings surprise last quarter</li>
+          <li>Cash flow/share (TTM) &gt; 0 · Debt/equity &lt; 1.5 · ROE &gt; 0</li>
+          <li>PEG ratio &lt; 2</li>
+          <li>Perf vs S&P 500 (12mo): -10% to +10%</li>
+          <li>Price is 10–35% below 52-week high</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">PHASE II — MONITORING</div>
+        <div class="phase-title">Managing the Trade</div>
+        <ul class="criteria-list">
+          <li>Stock holds above key support after earnings pullback</li>
+          <li>Trend: Higher highs + higher lows (intraday, daily, weekly)</li>
+          <li>Volume: Up days on strong volume, pullbacks on weak volume</li>
+          <li>Momentum: Steadily advancing with minimal pullbacks</li>
+          <li>Target: 8–15% gain in days to weeks</li>
+          <li>Capture the middle of the post-earnings move</li>
+        </ul>
+        <div class="exit-row">
+          <div class="exit-pill sell-win">SELL +10%<div class="sub">Profit target hit</div></div>
+          <div class="exit-pill sell-loss">SELL −6%<div class="sub">Stop-loss triggered</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-card" style="margin-bottom:20px;">
+      <div class="phase-num">SIGNAL LEGEND</div>
+      <div class="phase-title">Reading the Monitor</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px;">
+        <div>
+          <div style="color:var(--green);font-weight:700;margin-bottom:8px;">🟢 Strong (Green)</div>
+          <div style="font-size:0.78rem;color:var(--muted);line-height:1.6;">Higher highs & higher lows confirmed · Up moves on heavy volume · Steady advance beyond recent highs · Strong setup toward target</div>
+        </div>
+        <div>
+          <div style="color:var(--grey);font-weight:700;margin-bottom:8px;">⚪ Neutral (Grey)</div>
+          <div style="font-size:0.78rem;color:var(--muted);line-height:1.6;">Price sideways in tight range · Volume doesn't confirm direction · Momentum stalling · Monitor closely, no add</div>
+        </div>
+        <div>
+          <div style="color:var(--red);font-weight:700;margin-bottom:8px;">🔴 Weak (Red)</div>
+          <div style="font-size:0.78rem;color:var(--muted);line-height:1.6;">Lower highs forming · Support broken · High-volume selling · Momentum fading — consider exit</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ADD POSITION MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">Add Position</div>
+    <div class="modal-sub">Track a new swing trade position</div>
+    <div class="form-group">
+      <label class="form-label">TICKER SYMBOL</label>
+      <input class="form-input" id="input-ticker" placeholder="e.g. AAPL" style="text-transform:uppercase;" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">BUY PRICE ($)</label>
+        <input class="form-input" id="input-buy" type="number" placeholder="0.00" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">SHARES</label>
+        <input class="form-input" id="input-shares" type="number" placeholder="100" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">DATE BOUGHT</label>
+      <input class="form-input" id="input-date" type="date" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">NOTES (optional)</label>
+      <input class="form-input" id="input-notes" placeholder="e.g. Strong earnings beat, above 50-day" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addPosition()">Add Position</button>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <div class="modal-title">Connect Market Data API</div>
+    <div class="modal-sub">Required for live price quotes and monitoring</div>
+    <div class="api-info">
+      SwingWatch uses a market data API to fetch real-time prices, volume, and intraday data for your positions. Paste your API key below — it is stored only in your browser session.<br/><br/>
+      Supported: <code>Alpha Vantage</code> · <code>Polygon.io</code> · <code>Finnhub</code>
+    </div>
+    <div class="form-group">
+      <label class="form-label">API KEY</label>
+      <input class="form-input" id="input-apikey" type="password" placeholder="Paste your API key here" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">PROVIDER</label>
+      <select class="form-input" id="input-provider">
+        <option value="alphavantage">Alpha Vantage (free tier available)</option>
+        <option value="polygon">Polygon.io</option>
+        <option value="finnhub">Finnhub</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeApiModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let positions = JSON.parse(localStorage.getItem('swingwatch_positions') || '[]');
+let apiKey = sessionStorage.getItem('swingwatch_apikey') || '';
+let apiProvider = sessionStorage.getItem('swingwatch_provider') || 'alphavantage';
+let refreshInterval = null;
+let expandedCards = new Set();
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+  if (apiKey) {
+    setApiConnected(true);
+    startRefresh();
+  }
+  renderAll();
+});
+
+// ═══════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('positions-page').classList.toggle('hidden', tab !== 'positions');
+  document.getElementById('strategy-page').classList.toggle('visible', tab === 'strategy');
+}
+
+// ═══════════════════════════════════════════
+// ADD / REMOVE POSITIONS
+// ═══════════════════════════════════════════
+function openAddModal() {
+  document.getElementById('add-modal').classList.add('open');
+  setTimeout(() => document.getElementById('input-ticker').focus(), 100);
+}
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+
+function addPosition() {
+  const ticker = document.getElementById('input-ticker').value.trim().toUpperCase();
+  const buyPrice = parseFloat(document.getElementById('input-buy').value);
+  const shares = parseFloat(document.getElementById('input-shares').value);
+  const date = document.getElementById('input-date').value;
+  const notes = document.getElementById('input-notes').value.trim();
+
+  if (!ticker || !buyPrice || !shares || !date) { alert('Please fill in all required fields.'); return; }
+
+  const position = {
+    id: Date.now(),
+    ticker,
+    buyPrice,
+    shares,
+    date,
+    notes,
+    currentPrice: null,
+    priceHistory: [],  // [{time, price, volume}]
+    highs: [],         // tracked intraday/daily highs
+    lows: [],          // tracked intraday/daily lows
+    volumes: [],       // volume per period
+    lastUpdated: null,
+  };
+
+  positions.push(position);
+  savePositions();
+  renderAll();
+  closeAddModal();
+  clearAddForm();
+
+  if (apiKey) fetchQuote(position.id);
+  showAlert(`📊 ${ticker} added to your watchlist`, 'green');
+}
+
+function clearAddForm() {
+  ['input-ticker','input-buy','input-shares','input-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+}
+
+function removePosition(id) {
+  const pos = positions.find(p => p.id === id);
+  if (!confirm(`Remove ${pos?.ticker}?`)) return;
+  positions = positions.filter(p => p.id !== id);
+  expandedCards.delete(id);
+  savePositions();
+  renderAll();
+}
+
+function savePositions() {
+  localStorage.setItem('swingwatch_positions', JSON.stringify(positions));
+}
+
+// ═══════════════════════════════════════════
+// API
+// ═══════════════════════════════════════════
+function openApiModal() { document.getElementById('api-modal').classList.add('open'); }
+function closeApiModal() { document.getElementById('api-modal').classList.remove('open'); }
+
+function saveApiKey() {
+  const key = document.getElementById('input-apikey').value.trim();
+  const provider = document.getElementById('input-provider').value;
+  if (!key) { alert('Please enter an API key.'); return; }
+  apiKey = key;
+  apiProvider = provider;
+  sessionStorage.setItem('swingwatch_apikey', key);
+  sessionStorage.setItem('swingwatch_provider', provider);
+  setApiConnected(true);
+  closeApiModal();
+  startRefresh();
+  refreshAll();
+  showAlert('✅ API key connected! Fetching live data...', 'green');
+}
+
+function setApiConnected(connected) {
+  const badge = document.getElementById('api-badge');
+  const label = document.getElementById('api-label');
+  badge.classList.toggle('connected', connected);
+  label.textContent = connected ? 'LIVE' : 'NO API KEY';
+}
+
+// ═══════════════════════════════════════════
+// MARKET DATA FETCHING
+// ═══════════════════════════════════════════
+async function fetchQuote(posId) {
+  const pos = positions.find(p => p.id === posId);
+  if (!pos || !apiKey) return;
+
+  try {
+    let price = null, volume = null;
+
+    if (apiProvider === 'alphavantage') {
+      const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${pos.ticker}&apikey=${apiKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const q = data['Global Quote'];
+      if (q) {
+        price = parseFloat(q['05. price']);
+        volume = parseInt(q['06. volume']);
+      }
+    } else if (apiProvider === 'polygon') {
+      const url = `https://api.polygon.io/v2/last/trade/${pos.ticker}?apiKey=${apiKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.results) price = data.results.p;
+    } else if (apiProvider === 'finnhub') {
+      const url = `https://finnhub.io/api/v1/quote?symbol=${pos.ticker}&token=${apiKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.c) { price = data.c; volume = null; }
+    }
+
+    if (price && !isNaN(price)) {
+      pos.currentPrice = price;
+      pos.lastUpdated = new Date().toISOString();
+
+      // Track price history for HH/HL analysis
+      const now = Date.now();
+      pos.priceHistory.push({ time: now, price, volume: volume || 0 });
+      if (pos.priceHistory.length > 200) pos.priceHistory.shift();
+
+      // Update highs/lows arrays (rolling window of last 20 data points)
+      updateTrendData(pos);
+      savePositions();
+      renderAll();
+    }
+  } catch (e) {
+    console.error(`Error fetching ${pos.ticker}:`, e);
+  }
+}
+
+function updateTrendData(pos) {
+  const history = pos.priceHistory;
+  if (history.length < 2) return;
+
+  // Extract prices
+  const prices = history.map(h => h.price);
+  const volumes = history.map(h => h.volume);
+
+  // Identify local highs and lows (simple: compare to neighbors)
+  const localHighs = [];
+  const localLows = [];
+  for (let i = 1; i < prices.length - 1; i++) {
+    if (prices[i] > prices[i-1] && prices[i] > prices[i+1]) localHighs.push(prices[i]);
+    if (prices[i] < prices[i-1] && prices[i] < prices[i+1]) localLows.push(prices[i]);
+  }
+
+  pos.highs = localHighs.slice(-10);
+  pos.lows = localLows.slice(-10);
+  pos.volumes = volumes.slice(-20);
+}
+
+async function refreshAll() {
+  if (!apiKey) return;
+  const status = document.getElementById('refresh-status');
+  status.innerHTML = '<span class="spin">↻</span> Updating...';
+  for (const pos of positions) {
+    await fetchQuote(pos.id);
+    await new Promise(r => setTimeout(r, 500)); // rate limit spacing
+  }
+  status.textContent = `⏱ Updated ${new Date().toLocaleTimeString()}`;
+}
+
+function startRefresh() {
+  if (refreshInterval) clearInterval(refreshInterval);
+  refreshInterval = setInterval(refreshAll, 60000); // every 60s
+  document.getElementById('refresh-status').textContent = '⏱ Auto-refresh: 60s';
+}
+
+// ═══════════════════════════════════════════
+// ANALYSIS ENGINE
+// ═══════════════════════════════════════════
+function analyzePosition(pos) {
+  const gainPct = pos.currentPrice
+    ? ((pos.currentPrice - pos.buyPrice) / pos.buyPrice) * 100
+    : null;
+
+  // Signal
+  let signal = 'hold';
+  if (gainPct !== null) {
+    if (gainPct >= 10) signal = 'sell-target';
+    else if (gainPct <= -6) signal = 'sell-stop';
+  }
+
+  // Trend: higher highs + higher lows
+  const highs = pos.highs || [];
+  const lows = pos.lows || [];
+  let trendStatus = 'grey';
+  let hhOk = false, hlOk = false;
+  if (highs.length >= 2) {
+    hhOk = highs[highs.length-1] > highs[highs.length-2];
+  }
+  if (lows.length >= 2) {
+    hlOk = lows[lows.length-1] > lows[lows.length-2];
+  }
+  if (highs.length < 2 && lows.length < 2) trendStatus = 'grey';
+  else if (hhOk && hlOk) trendStatus = 'green';
+  else if (!hhOk && !hlOk) trendStatus = 'red';
+  else trendStatus = 'grey';
+
+  // Volume: up-volume > down-volume
+  const volumes = pos.volumes || [];
+  let volStatus = 'grey';
+  if (volumes.length >= 4 && pos.priceHistory.length >= 4) {
+    const recent = pos.priceHistory.slice(-volumes.length);
+    let upVol = 0, downVol = 0;
+    for (let i = 1; i < recent.length; i++) {
+      if (recent[i].price >= recent[i-1].price) upVol += recent[i].volume;
+      else downVol += recent[i].volume;
+    }
+    if (upVol > downVol * 1.3) volStatus = 'green';
+    else if (downVol > upVol * 1.3) volStatus = 'red';
+    else volStatus = 'grey';
+  }
+
+  // Momentum: recent price trend direction
+  let momStatus = 'grey';
+  if (pos.priceHistory.length >= 5) {
+    const recent = pos.priceHistory.slice(-5).map(h => h.price);
+    const first = recent[0], last = recent[recent.length-1];
+    const slope = (last - first) / first * 100;
+    if (slope > 1) momStatus = 'green';
+    else if (slope < -1) momStatus = 'red';
+    else momStatus = 'grey';
+  }
+
+  // Support/Risk: overall setup
+  let supportStatus = 'grey';
+  if (gainPct !== null) {
+    if (gainPct > 0 && trendStatus === 'green') supportStatus = 'green';
+    else if (gainPct < -3 || trendStatus === 'red') supportStatus = 'red';
+    else supportStatus = 'grey';
+  }
+
+  // Days held
+  const daysHeld = pos.date
+    ? Math.floor((Date.now() - new Date(pos.date)) / 86400000)
+    : 0;
+
+  return { gainPct, signal, trendStatus, volStatus, momStatus, supportStatus, hhOk, hlOk, daysHeld };
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function renderAll() {
+  renderSummary();
+  renderPositions();
+}
+
+function renderSummary() {
+  const count = positions.length;
+  let totalPnl = 0, validCount = 0, signals = 0;
+
+  for (const pos of positions) {
+    const { gainPct, signal } = analyzePosition(pos);
+    if (gainPct !== null) {
+      totalPnl += gainPct * pos.shares * pos.buyPrice / 100;
+      validCount++;
+    }
+    if (signal !== 'hold') signals++;
+  }
+
+  const avgGain = validCount > 0
+    ? positions.filter(p => p.currentPrice).reduce((a,p) => a + ((p.currentPrice-p.buyPrice)/p.buyPrice*100), 0) / validCount
+    : null;
+
+  document.getElementById('stat-count').textContent = count;
+  document.getElementById('stat-count').className = 'summary-value neutral';
+
+  const pnlEl = document.getElementById('stat-pnl');
+  pnlEl.textContent = validCount > 0 ? `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(0)}` : '—';
+  pnlEl.className = `summary-value ${totalPnl > 0 ? 'green' : totalPnl < 0 ? 'red' : 'neutral'}`;
+
+  const avgEl = document.getElementById('stat-avg');
+  avgEl.textContent = avgGain !== null ? `${avgGain >= 0 ? '+' : ''}${avgGain.toFixed(2)}%` : '—';
+  avgEl.className = `summary-value ${avgGain > 0 ? 'green' : avgGain < 0 ? 'red' : 'neutral'}`;
+
+  const sigEl = document.getElementById('stat-signals');
+  sigEl.textContent = signals;
+  sigEl.className = `summary-value ${signals > 0 ? 'red' : 'neutral'}`;
+}
+
+function renderPositions() {
+  const grid = document.getElementById('positions-grid');
+  if (positions.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="big">📊</div>
+      <h3>No positions yet</h3>
+      <p>Add your first stock position to start monitoring trend, volume, and momentum.</p>
+      <button class="btn btn-primary" onclick="openAddModal()">+ Add Position</button>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = positions.map(pos => renderPositionCard(pos)).join('');
+}
+
+function renderPositionCard(pos) {
+  const { gainPct, signal, trendStatus, volStatus, momStatus, supportStatus, hhOk, hlOk, daysHeld } = analyzePosition(pos);
+  const isExpanded = expandedCards.has(pos.id);
+
+  const priceDisplay = pos.currentPrice ? `$${pos.currentPrice.toFixed(2)}` : '—';
+  const gainDisplay = gainPct !== null ? `${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}%` : 'Awaiting data';
+  const gainClass = gainPct === null ? 'zero' : gainPct > 0 ? 'pos' : gainPct < 0 ? 'neg' : 'zero';
+
+  // Progress bar: map -6% to +10% range
+  // 0% = buy price. bar goes from stop (-6%) to target (+10%), total 16% range
+  // fill position: (gainPct + 6) / 16 * 100
+  const progressPct = gainPct !== null ? Math.max(0, Math.min(100, ((gainPct + 6) / 16) * 100)) : 37.5;
+  const barColor = gainPct === null ? '#5a6070' : gainPct >= 10 ? '#22c55e' : gainPct <= -6 ? '#ef4444' : gainPct > 0 ? '#4f8ef7' : '#ef8844';
+  // Target marker at +10% => (10+6)/16 = 100%... let's put target at 85% of bar for visual, stop at 0%
+  // Stop at -6% = 0%, Buy at 0% = 37.5%, Target +10% = 100%
+  const buyMarkerPct = 37.5;
+
+  // Signal badge
+  const signalBadge = signal === 'sell-target'
+    ? `<span class="signal-badge sell-target">⬆ SELL TARGET</span>`
+    : signal === 'sell-stop'
+    ? `<span class="signal-badge sell-stop">⬇ STOP LOSS</span>`
+    : `<span class="signal-badge hold">◉ HOLD</span>`;
+
+  // Mini price chart from history
+  const hist = pos.priceHistory.slice(-14);
+  let miniChart = '';
+  if (hist.length >= 2) {
+    const prices = hist.map(h => h.price);
+    const min = Math.min(...prices), max = Math.max(...prices);
+    const range = max - min || 1;
+    const bars = prices.map((p, i) => {
+      const h = Math.max(4, ((p - min) / range) * 36);
+      const dir = i === 0 ? 'flat' : p >= prices[i-1] ? 'up' : 'down';
+      return `<div class="mini-bar ${dir}" style="height:${h}px"></div>`;
+    }).join('');
+    miniChart = `<div class="mini-chart"><div class="mini-chart-bar-row">${bars}</div></div>`;
+  }
+
+  const expandedContent = isExpanded ? `
+    <div class="monitor-grid">
+      ${monitorPanel('TREND', trendStatus,
+        trendStatus === 'green' ? 'Higher highs and higher lows confirmed. Price structure is bullish.' :
+        trendStatus === 'red' ? 'Lower highs or lower lows detected. Bearish price structure.' :
+        'Insufficient data to confirm trend direction. Monitoring...',
+        `<div class="hhhl-row">
+          <div class="hhhl-pill ${hhOk ? 'good' : pos.highs.length < 2 ? 'neutral' : 'bad'}">HH ${hhOk ? '✓' : pos.highs.length < 2 ? '?' : '✗'}</div>
+          <div class="hhhl-pill ${hlOk ? 'good' : pos.lows.length < 2 ? 'neutral' : 'bad'}">HL ${hlOk ? '✓' : pos.lows.length < 2 ? '?' : '✗'}</div>
+        </div>${miniChart}`
+      )}
+      ${monitorPanel('VOLUME', volStatus,
+        volStatus === 'green' ? 'Up moves confirmed by above-average volume. Strong accumulation signal.' :
+        volStatus === 'red' ? 'Declines on heavy volume detected — distribution pressure.' :
+        'Volume is mixed. No clear directional confirmation yet.',
+        `<div class="hhhl-row">
+          <div class="hhhl-pill ${volStatus === 'green' ? 'good' : volStatus === 'red' ? 'bad' : 'neutral'}">${pos.volumes.length > 0 ? pos.volumes.length + ' readings' : 'No data'}</div>
+        </div>`
+      )}
+      ${monitorPanel('MOMENTUM', momStatus,
+        momStatus === 'green' ? 'Price advancing steadily beyond recent highs. Buying pressure active.' :
+        momStatus === 'red' ? 'Upward movement stalling or reversing. Fading momentum.' :
+        'Price moving sideways. Indecision — watch for breakout direction.',
+        ''
+      )}
+      ${monitorPanel('SUPPORT / RISK', supportStatus,
+        gainPct !== null
+          ? (supportStatus === 'green' ? `Holding above support, trending toward ${10 - (gainPct || 0) > 0 ? (10-(gainPct||0)).toFixed(1)+'%' : 'target'} gain target.` :
+             supportStatus === 'red' ? `Price near or below stop-loss zone. Risk elevated.` :
+             `Price near entry. Monitor support levels carefully.`)
+          : 'Add API key to monitor live support levels.',
+        `<div class="hhhl-row">
+          <div class="hhhl-pill good">TARGET +10%</div>
+          <div class="hhhl-pill bad">STOP −6%</div>
+        </div>`
+      )}
+    </div>
+    <div class="stock-detail-footer">
+      <span>Bought: ${pos.date} · ${daysHeld} day${daysHeld !== 1 ? 's' : ''} held · ${pos.shares} shares @ $${pos.buyPrice.toFixed(2)}</span>
+      ${pos.notes ? `<span>📝 ${pos.notes}</span>` : ''}
+      <span>Last update: ${pos.lastUpdated ? new Date(pos.lastUpdated).toLocaleTimeString() : 'Never'}</span>
+    </div>
+  ` : '';
+
+  return `<div class="stock-card ${isExpanded ? 'expanded' : ''}" id="card-${pos.id}">
+    <div class="stock-card-header" onclick="toggleCard(${pos.id})">
+      <div class="ticker-block">
+        <div class="ticker">${pos.ticker}</div>
+        <div class="meta">${daysHeld}d held · ${pos.shares} shares</div>
+      </div>
+      <div class="price-block">
+        <div class="price">${priceDisplay}</div>
+        <div class="change ${gainClass}">${gainDisplay}</div>
+      </div>
+      <div class="progress-block">
+        <div class="progress-label"><span>STOP −6%</span><span>BUY</span><span>TARGET +10%</span></div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:${progressPct}%;background:${barColor}"></div>
+          <div class="progress-target" style="right:0;left:auto;transform:none;right:0"></div>
+          <div class="progress-stop" style="left:0"></div>
+          <div style="position:absolute;left:${buyMarkerPct}%;top:-4px;width:1px;height:14px;background:var(--muted);"></div>
+        </div>
+      </div>
+      <div class="card-actions">
+        ${signalBadge}
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();removePosition(${pos.id})">✕</button>
+        <span class="expand-icon">▼</span>
+      </div>
+    </div>
+    ${expandedContent}
+  </div>`;
+}
+
+function monitorPanel(title, status, desc, extra) {
+  return `<div class="monitor-panel">
+    <div class="monitor-title">${title}</div>
+    <div class="monitor-status">
+      <div class="status-dot ${status}"></div>
+      <div class="status-label ${status}">${status === 'green' ? 'STRONG' : status === 'red' ? 'WEAK' : 'NEUTRAL'}</div>
+    </div>
+    <div class="monitor-desc">${desc}</div>
+    ${extra}
+  </div>`;
+}
+
+function toggleCard(id) {
+  if (expandedCards.has(id)) expandedCards.delete(id);
+  else expandedCards.add(id);
+  renderAll();
+}
+
+// ═══════════════════════════════════════════
+// ALERTS
+// ═══════════════════════════════════════════
+function showAlert(msg, type) {
+  const el = document.createElement('div');
+  el.className = `alert-banner ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ═══════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeAddModal();
+    closeApiModal();
+  }
+});
+document.getElementById('add-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeAddModal();
+});
+document.getElementById('api-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeApiModal();
+});
+</script>
+</body>
+</html>
